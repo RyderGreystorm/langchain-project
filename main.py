@@ -3,11 +3,25 @@ from langchain.agents import create_agent
 from langchain.tools import tool
 from langchain.messages import HumanMessage
 from langchain_ollama import ChatOllama
+from langchain_anthropic import ChatAnthropic
 from tavily import TavilyClient
+from pydantic import BaseModel, Field
+from typing import List
 
 tavily = TavilyClient()
 
 load_dotenv()
+
+
+class Source(BaseModel):
+    """Schema for Sources used by the agent to gather answers"""
+    url:str = Field(description="The url of the response")
+
+
+class AgentResponse(BaseModel):
+    """Schema for agent response with answer and sources"""
+    answer:str = Field(description="The agent's answer")
+    sources: List[Source] = Field(default_factory=list, description="List of sources used to generate the agent's response")
 
 @tool
 def search(query: str) -> str:
@@ -23,9 +37,9 @@ def search(query: str) -> str:
     return tavily.search(query=query)
 
 
-llm = ChatOllama(model="gpt-oss:20b")
+llm = ChatAnthropic(model="claude-sonnet-4-6")
 tools = [search]
-agent = create_agent(model=llm, tools=tools)
+agent = create_agent(model=llm, tools=tools, response_format=AgentResponse)
 
 
 def main():
